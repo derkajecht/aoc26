@@ -28,5 +28,7 @@ def main():
     seen = sorted(seen.items(), key=operator.itemgetter(1), reverse=False)[:3]
     return int(seen[0][0]) * int(seen[1][0]) * int(seen[2][0])  # 31507434
 
+    # two star and the dream police
+
 
 print(main())
