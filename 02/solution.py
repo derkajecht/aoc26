@@ -26,7 +26,6 @@ def p1():
 
 
 def p2():
-    # sort list
     result = 6 * len(data) - 5
     return result
 
