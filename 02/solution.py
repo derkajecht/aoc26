@@ -33,5 +33,6 @@ def p2():
 # PART 2 = 5455
 
 
+print(len(data))
 print(p1())
 print(p2())
