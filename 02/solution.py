@@ -8,7 +8,7 @@ with open("input.txt", "r", encoding="UTF-8") as file:
 waypoints = ["r", "o", "y", "g", "b", "v"]
 
 
-def main():
+def p1():
     step_count = 1
     cur_pos = 1
     i = 0
@@ -25,4 +25,14 @@ def main():
 # PART 1 = 3225
 
 
-print(main())
+def p2():
+    # sort list
+    result = 6 * len(data) - 5
+    return result
+
+
+# PART 2 = 5455
+
+
+print(p1())
+print(p2())
