@@ -7,8 +7,7 @@ with open("input.txt", "r", encoding="UTF-8") as file:
     data = data.strip().split("\n")
 
 
-def p1():
-    squares = 0
+def helper():
     coords = []
     cols_to_rows = defaultdict(list)
 
@@ -21,9 +20,15 @@ def p1():
 
     coord_set = set(coords)
 
+    return coords, coord_set, cols_to_rows
+
+
+def p1():
+    squares = 0
+    _, coord_set, cols_to_rows = helper()
+
     # iterate through coords list, calculate distance between each tree
-    # then see if a tree at found[row+distance][col] exists at each corner
-    # if yes, square is found, increment sq_count
+    # then see if a tree at each corner
 
     for col, rows in cols_to_rows.items():
         rows.sort()
@@ -39,7 +44,48 @@ def p1():
                 if (r1, col + dist) in coord_set and (r2, col + dist) in coord_set:
                     squares += 1
 
+    # Part 1 = 327
     return squares
 
 
+def p2():
+    coords, coord_set, _ = helper()
+
+    n = len(coords)
+    diag_matches = 0
+
+    for i in range(n):
+        r1, c1 = coords[i]
+        for j in range(i + 1, n):
+            r2, c2 = coords[j]
+
+            dr = r2 - r1
+            dc = c2 - c1
+
+            if dr == 0 and dc == 0:
+                continue
+
+            # cant form diagonal on odd number coords
+            if (dr + dc) % 2 != 0 or (dr - dc) % 2 != 0:
+                continue
+
+            # compute other two corners;
+            # had to get help from LLM for the correct formula. got a bit stuck here
+            r3 = (r1 + r2 - dc) // 2
+            c3 = (c1 + c2 + dr) // 2
+
+            r4 = (r1 + r2 + dc) // 2
+            c4 = (c1 + c2 - dr) // 2
+
+            if (r3, c3) in coord_set and (r4, c4) in coord_set:
+                diag_matches += 1
+
+    # part 2 - 1242
+    return diag_matches // 2
+
+
+# two star and the dream police
+
+
 print(p1())
+print(p2())
