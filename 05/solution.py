@@ -52,7 +52,7 @@ def p1():
 
 def p2():
     total = 0
-    # get all possible combinations up to from the input
+    # get all possible combinations from the input
     # iterate through that list
     result = {0}
     queue = deque([0])
