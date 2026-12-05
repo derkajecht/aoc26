@@ -29,7 +29,6 @@ def p1():
 
     # iterate through coords list, calculate distance between each tree
     # then see if a tree at each corner
-
     for col, rows in cols_to_rows.items():
         rows.sort()
         for i in range(len(rows) - 1):
