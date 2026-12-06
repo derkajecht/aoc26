@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 
-raw = Path(__file__).with_name("example.txt").read_text(encoding="utf-8").strip()
+raw = Path(__file__).with_name("input.txt").read_text(encoding="utf-8").strip()
 lines = raw.splitlines()
 
 
