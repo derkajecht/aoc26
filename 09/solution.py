@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 from pathlib import Path
+from collections import deque
+import sys
+
+sys.setrecursionlimit(10000)
 
 raw = Path(__file__).with_name("input.txt").read_text(encoding="utf-8").strip()
 lines = raw.splitlines()
@@ -15,6 +19,31 @@ grid = [list(row) for row in lines]
 # 7 = (L) same_row, prev_col + (D) next_row, same_col
 # L = (U) prev_row, same_col + (R) same_row, next_col
 # J = (U) prev_row, same_col + (L) same_row, prev_col
+
+time = {
+    "|": 2,
+    "-": 3,
+    "F": 5,
+    "7": 7,
+    "L": 11,
+    "J": 13,
+}
+
+shapes = {
+    "|": {"u", "d"},
+    "-": {"l", "r"},
+    "F": {"d", "r"},
+    "7": {"d", "l"},
+    "L": {"u", "r"},
+    "J": {"u", "l"},
+}
+
+opposites = {
+    "u": "d",
+    "d": "u",
+    "l": "r",
+    "r": "l",
+}
 
 
 # if false, coord is off the map - assign "#". else leave it.
@@ -36,32 +65,123 @@ def neighbour_coords(x, y):
     return L, D, U, R
 
 
-def p1():
-    shapes = {
-        "|": {"u", "d"},
-        "-": {"l", "r"},
-        "F": {"d", "r"},
-        "7": {"d", "l"},
-        "L": {"u", "r"},
-        "J": {"u", "l"},
-    }
+def get_candidates(g, r, c):
+    possible = set(shapes.keys())
+    for direction, (nx, ny) in zip(("l", "d", "u", "r"), neighbour_coords(r, c)):
+        neighbour_char = g[nx][ny] if validate_cell(nx, ny) else "#"
+        if neighbour_char == ".":
+            continue
+        if neighbour_char == "#":
+            possible = {ch for ch in possible if direction not in shapes[ch]}
+        elif neighbour_char in shapes:
+            connects = opposites[direction] in shapes[neighbour_char]
+            possible = {ch for ch in possible if (direction in shapes[ch]) == connects}
+    return possible
 
-    opposites = {
-        "u": "d",
-        "d": "u",
-        "l": "r",
-        "r": "l",
-    }
 
-    time = {
-        "|": 2,
-        "-": 3,
-        "F": 5,
-        "7": 7,
-        "L": 11,
-        "J": 13,
-    }
+# walk connected traces from (start_r, start_c) to see if a smaller closed loop formed
+def closes_premature_loop(grid, start_r, start_c, total_traces):
+    prev = None
+    curr = (start_r, start_c)
+    visited = 0
 
+    while True:
+        visited += 1
+        r, c = curr
+        shape = grid[r][c]
+        dir_map = dict(zip(("l", "d", "u", "r"), neighbour_coords(r, c)))
+
+        # follow the connection that doesn't step backwards
+        next_cell = None
+        for direction in shapes[shape]:
+            nr, nc = dir_map[direction]
+            if (nr, nc) != prev:
+                next_cell = (nr, nc)
+                break
+
+        nr, nc = next_cell
+        # if path hits an unsolved "." cell, the loop is still open
+        if not validate_cell(nr, nc) or grid[nr][nc] == "." or grid[nr][nc] == "#":
+            return False
+
+        # if we looped back to start, only valid if every trace tile was visited
+        if (nr, nc) == (start_r, start_c):
+            return visited < total_traces
+
+        prev = curr
+        curr = (nr, nc)
+
+
+def propagate(grid, coords, total_traces):
+    queue = deque()
+    for r, c in coords:
+        if closes_premature_loop(grid, r, c, total_traces):
+            return None
+        for nr, nc in neighbour_coords(r, c):
+            if validate_cell(nr, nc) and grid[nr][nc] == ".":
+                queue.append((nr, nc))
+
+    while queue:
+        r, c = queue.popleft()
+        if grid[r][c] != ".":
+            continue
+
+        opts = get_candidates(grid, r, c)
+        if len(opts) == 0:
+            return None
+
+        if len(opts) == 1:
+            grid[r][c] = opts.pop()
+            if closes_premature_loop(grid, r, c, total_traces):
+                return None
+            for nr, nc in neighbour_coords(r, c):
+                if validate_cell(nr, nc) and grid[nr][nc] == ".":
+                    queue.append((nr, nc))
+    return True
+
+
+def solve_grid(grid, total_traces):
+    best_cell = None
+    best_opts = None
+
+    # find candidate with fewest valid candidates
+    for r_idx, row in enumerate(grid):
+        for c_idx, value in enumerate(row):
+            if grid[r_idx][c_idx] == ".":
+                opts = get_candidates(grid, r_idx, c_idx)
+                if len(opts) == 0:
+                    return None
+                if best_opts is None or len(opts) < len(best_opts):
+                    best_cell = (r_idx, c_idx)
+                    best_opts = opts
+
+    # base case - no "." cells found, confirm all traces form one single loop
+    if best_cell is None:
+        for r_idx, row in enumerate(grid):
+            for c_idx, value in enumerate(row):
+                if value != "#":
+                    if closes_premature_loop(grid, r_idx, c_idx, total_traces):
+                        return None
+                    return grid
+        return grid
+
+    r, c = best_cell
+    for choice in best_opts:
+        new_grid = [row[:] for row in grid]
+        new_grid[r][c] = choice
+
+        # caused by contradiction or premature sub-loop, try next choice
+        if not propagate(new_grid, [(r, c)], total_traces):
+            continue
+
+        result = solve_grid(new_grid, total_traces)
+        if result is not None:
+            return result
+
+    return None
+
+
+def populate_grid(grid):
     changed = True
     while changed:
         changed = False
@@ -108,6 +228,12 @@ def p1():
                     grid[i][j] = candidates.pop()
                     changed = True
 
+    return grid
+
+
+def p1():
+    new_grid = populate_grid([row[:] for row in grid])
+
     # char_time
     # | takes 2 microseconds to print.
     # - takes 3 microseconds to print.
@@ -121,7 +247,7 @@ def p1():
     # formula = char_time + (char_time * r_idx) + (char_time * 1000 * c_idx)
     # total += formula
     total = 0
-    for r_idx, row in enumerate(grid):
+    for r_idx, row in enumerate(new_grid):
         for c_idx, value in enumerate(row):
             if value == "." or value == "#":
                 continue
@@ -133,7 +259,21 @@ def p1():
 
 
 def p2():
-    pass
+    # run part 1 deduction first and count total non-obstruction trace tiles
+    start_grid = populate_grid([row[:] for row in grid])
+    total_traces = sum(1 for row in start_grid for value in row if value != "#")
+
+    new_grid = solve_grid(start_grid, total_traces)
+    total = 0
+    for r_idx, row in enumerate(new_grid):
+        for c_idx, value in enumerate(row):
+            if value == "#":
+                continue
+            char_time = time[value]
+            total += char_time + (char_time * r_idx) + (char_time * 1000 * c_idx)
+
+    # part 2 = 8724107804
+    return total
 
 
 print("Part 1:", p1())
