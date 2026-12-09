@@ -16,7 +16,7 @@ stop = start + p_len
 
 def locate(index):
     # number of complete chunks before index
-    k = (math.isqrt(8 * index + 1) - 1) // 2
+    k = (math.isqrt(len(seed) * index + 1) - 1) // 2
 
     # index inside the current chunk (which has length k + 1)
     offset = index - (k * (k + 1) // 2)
