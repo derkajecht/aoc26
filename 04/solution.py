@@ -6,8 +6,8 @@ with open("input.txt", "r", encoding="UTF-8") as file:
     data2 = data.replace("\n", "")
 
 
-def min_pattern_length(barcode):
-    for k in range(1, len(barcode) + 1):
+def min_pattern_length(barcode, line_len):
+    for k in range(line_len, len(barcode) + 1):
         slots = [""] * k
         valid = True
 
@@ -30,14 +30,16 @@ def min_pattern_length(barcode):
 def p1():
     sum = 0
     for line in data1:
-        temp = min_pattern_length(line)
+        line_len = max(1, len({char for char in line if char != "?"}))
+        temp = min_pattern_length(line, line_len)
         sum = sum + (temp or 0)
     # part 1 = 7979
     return sum
 
 
 def p2():
-    temp = min_pattern_length(data2)
+    line_len = max(1, len({char for char in data2 if char != "?"}))
+    temp = min_pattern_length(data2, line_len)
     # part 2 = 1724
     return temp
 
